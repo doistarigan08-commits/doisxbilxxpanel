@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JASTEB SYSTEM</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',sans-serif;}
+
+body{
+  min-height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  background:linear-gradient(270deg,#ff9a9e,#a18cd1,#ccc);
+  background-size:300% 300%;
+  animation:bg 40s infinite;
+}
+@keyframes bg{
+  0%{background-position:0% 50%}
+  50%{background-position:100% 50%}
+  100%{background-position:0% 50%}
+}
+
+.hidden{display:none!important;}
+
+.container-login,.container-app{
+  width:90%;
+  max-width:420px;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+
+.card{
+  padding:12px;
+  border-radius:12px;
+  background:rgba(255,255,255,0.1);
+  color:white;
+  margin-top: 12px;
+}
+
+input {
+  width: 100%;
+  padding: 11px;
+  margin-top: 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.35);
+  background: rgba(255,255,255,0.05);
+  color: white;
+  outline: none;
+  transition: all 0.25s ease;
+}
+
+/* 🔥 placeholder */
+input::placeholder {
+  color: rgba(255,255,255,0.6);
+  transition: 0.2s;
+}
+
+/* 🔥 hover */
+input:hover {
+  border: 1px solid rgba(255,255,255,0.6);
+  background: rgba(255,255,255,0.08);
+}
+
+/* 🔥 focus (saat diklik) */
+input:focus {
+  border: 1px solid #ffffff;
+  background: rgba(255,255,255,0.12);
+  box-shadow: 0 0 0 2px rgba(255,255,255,0.15);
+  transform: scale(1.02);
+}
+
+/* 🔥 placeholder saat focus */
+input:focus::placeholder {
+  color: rgba(255,255,255,0.9);
+}
+
+/* 🔥 efek klik */
+input:active {
+  transform: scale(0.98);
+}
+
+button{
+  width:100%;
+  padding:10px;
+  margin-top:10px;
+  border:none;
+  border-radius:10px;
+  background:#007aff;
+  color:white;
+  cursor:pointer;
+
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+/* hover (naik dikit) */
+button:hover{
+  transform: translateY(-2px);
+}
+
+/* klik (tekan ke bawah) */
+button:active{
+  transform: translateY(2px) scale(0.97);
+}
+
+.grid{display:flex;flex-direction:column;gap:12px;}
+
+.item{
+  padding:16px;
+  border-radius:14px;
+  background:rgba(255,255,255,0.05);
+  text-align:center;
+  border:1px solid white;
+  transition:.2s;
+}
+.item:hover{transform:translateY(-5px);}
+
+/* QR */
+.qr{
+  width:300px;
+  margin:10px auto;
+  display:block;
+  opacity:0;
+  transform:scale(.8);
+  transition:.4s;
+}
+.qr.show{opacity:1;transform:scale(1);}
+
+/* SUCCESS */
+.success{
+  font-size:60px;
+  text-align:center;
+  color:lime;
+  display:none;
+}
+
+/* LOADING */
+.loader{
+  border:4px solid rgba(255,255,255,0.2);
+  border-top:4px solid white;
+  border-radius:50%;
+  width:45px;
+  height:45px;
+  margin:10px auto;
+  animation:spin .8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+.countdown{
+  text-align:center;
+  margin-top:10px;
+  font-weight:bold;
+  color:#fff;
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="loginPage" class="container-login">
+  <div class="card">
+    <h3>LOGIN</h3>
+    <input id="loginEmail" placeholder="Email">
+    <input id="loginPass" type="password" placeholder="Password">
+    <button id="btnLogin">Login</button>
+    <button id="btnRegister">Register</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="appPage" class="container-app hidden">
+
+  <div class="card">
+    <input id="email" placeholder="email kamu">
+  </div>
+
+  <div class="card">
+    <div id="list" class="grid"></div>
+  </div>
+
+  <div class="card hidden" id="qrisBox">
+
+    <!-- LOADING -->
+    <div id="loadingSection" style="text-align:center;">
+      <div class="loader"></div>
+      <p>Memproses pembayaran Anda...</p>
+    </div>
+
+    <!-- QR -->
+    <div id="qrisContent" class="hidden">
+      <p id="info"></p>
+
+      <img src="dois.png" class="qr" id="qrImage">
+
+      <div class="success" id="successIcon">✔</div>
+
+      <p id="statusText" style="text-align:center;margin-top:10px;">PENDING</p>
+
+      <div class="countdown" id="countdown"></div>
+
+      <p id="deviceId"></p>
+      <p id="trxId"></p>
+      <p id="tanggal"></p>
+
+      <button id="btnSendProof">Kirim Bukti TF ke Admin</button>
+      <button id="btnBuyAgain" class="hidden">Beli Lagi</button>
+    </div>
+
+  </div>
+
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyAEzToZ33xqgsKM2H8Ud-_ti_B5xJWmliM",
+  authDomain: "doisgacor.firebaseapp.com",
+  databaseURL: "https://doisgacor-default-rtdb.firebaseio.com",
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.database();
+
+/* ❌ MATIIN AUTO LOGIN */
+auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
+auth.signOut();
+
+/* ELEMENT */
+const loginPage = document.getElementById("loginPage");
+const appPage = document.getElementById("appPage");
+
+const list = document.getElementById("list");
+const qrisBox = document.getElementById("qrisBox");
+
+const loadingSection = document.getElementById("loadingSection");
+const qrisContent = document.getElementById("qrisContent");
+
+const info = document.getElementById("info");
+const qrImage = document.getElementById("qrImage");
+const successIcon = document.getElementById("successIcon");
+const statusText = document.getElementById("statusText");
+
+const deviceIdEl = document.getElementById("deviceId");
+const trxIdEl = document.getElementById("trxId");
+const tanggalEl = document.getElementById("tanggal");
+const btnBuyAgain = document.getElementById("btnBuyAgain");
+const btnSendProof = document.getElementById("btnSendProof");
+const countdownEl = document.getElementById("countdown");
+
+let currentTrx=null;
+let timer=null;
+let expireTimer=null;
+
+/* DEVICE */
+function getDeviceId(){
+  let id=localStorage.getItem("device_id");
+  if(!id){
+    id="DEV-"+Math.random().toString(36).substring(2,10);
+    localStorage.setItem("device_id",id);
+  }
+  return id;
+}
+
+/* AUTH */
+auth.onAuthStateChanged(user=>{
+  if(user){
+    loginPage.classList.add("hidden");
+    appPage.classList.remove("hidden");
+    renderList();
+  }else{
+    loginPage.classList.remove("hidden");
+    appPage.classList.add("hidden");
+  }
+});
+
+/* LOGIN */
+btnLogin.onclick=()=>auth.signInWithEmailAndPassword(loginEmail.value,loginPass.value);
+btnRegister.onclick=()=>auth.createUserWithEmailAndPassword(loginEmail.value,loginPass.value);
+
+/* DATA */
+const data = Array.from({length:10},(_,i)=>({
+  nama:(i+1)*100+" RES",
+  harga:(i+1)*5000
+}));
+
+/* LIST */
+function renderList(){
+  list.innerHTML="";
+  data.forEach(item=>{
+    const div=document.createElement("div");
+    div.className="item";
+    div.innerHTML=`<p>${item.nama}</p><b>Rp ${item.harga}</b>`;
+
+    const btn=document.createElement("button");
+    btn.textContent="Beli";
+
+    btn.onclick=()=>{
+      currentTrx="TRX-"+Date.now();
+      const now=new Date().toLocaleString("id-ID");
+
+      qrisBox.classList.remove("hidden");
+      loadingSection.classList.remove("hidden");
+      qrisContent.classList.add("hidden");
+
+      setTimeout(()=>{
+        loadingSection.classList.add("hidden");
+        qrisContent.classList.remove("hidden");
+        qrImage.classList.add("show");
+
+        info.innerHTML=`${item.nama}<br>Rp ${item.harga}`;
+        deviceIdEl.innerText="Device: "+getDeviceId();
+        trxIdEl.innerText="TRX: "+currentTrx;
+        tanggalEl.innerText="Tanggal: "+now;
+
+        startCountdown(900); // 15 menit
+      },1500);
+
+      db.ref("payment/"+currentTrx).set({status:"pending"});
+
+      db.ref("payment/"+currentTrx).on("value",snap=>{
+        const d=snap.val();
+        if(d && d.status==="success"){
+          statusText.innerText="SUCCESS";
+          successIcon.style.display="block";
+          qrImage.style.display="none";
+          btnBuyAgain.classList.remove("hidden");
+          clearInterval(timer);
+          clearTimeout(expireTimer);
+        }
+      });
+    };
+
+    div.appendChild(btn);
+    list.appendChild(div);
+  });
+}
+
+/* COUNTDOWN */
+function startCountdown(seconds){
+  clearInterval(timer);
+  clearTimeout(expireTimer);
+
+  timer=setInterval(()=>{
+    let m=Math.floor(seconds/60);
+    let s=seconds%60;
+    countdownEl.innerText=`${m}:${s<10?"0"+s:s}`;
+    seconds--;
+    if(seconds<0) clearInterval(timer);
+  },1000);
+
+  expireTimer=setTimeout(()=>{
+    qrisBox.classList.add("hidden");
+    alert("Waktu pembayaran habis!");
+  },900000);
+}
+
+/* BUTTON */
+btnBuyAgain.onclick=()=>qrisBox.classList.add("hidden");
+
+btnSendProof.onclick=()=>{
+  const msg=`Halo admin, saya sudah transfer.\nTRX: ${currentTrx}`;
+  window.open("https://wa.me/62895328913141?text="+encodeURIComponent(msg));
+};
+</script>
+
+</body>
+</html>
